@@ -3,6 +3,8 @@
 A Spring Boot application that fetches and stores real-time stock quotes using the Alpha Vantage API.  
 This project includes features like batch processing, duplicate entry prevention, MySQL storage, and now **centralized logging with Loki, Promtail, and Grafana** for monitoring and visualization.  
 
+We chose Loki and Grafana over Elasticsearch because Loki is a lightweight, cost-efficient, and highly scalable log aggregation system designed specifically for logs, whereas Elasticsearch is a more general-purpose search engine that requires significantly more resources to manage. Unlike Elasticsearch, Loki does not index the full log content; instead, it indexes labels (such as requestId, symbol, or level) and stores logs as compressed chunks. This makes Loki faster, simpler, and cheaper to operate for log storage and retrieval at scale. Combined with Grafana, it provides a seamless integration for visualization and monitoring, enabling us to query logs alongside metrics and alerts in one unified dashboard without the overhead of running a heavy Elasticsearch cluster.
+
 ---
 
 ## Features
@@ -35,6 +37,21 @@ This project includes features like batch processing, duplicate entry prevention
 - **MySQL** 8.x  
 - **Docker & Docker Compose** installed  
 - An **API Key** from [Alpha Vantage](https://www.alphavantage.co/).  
+
+---
+
+### Elasticsearch vs Loki: Why Migrate?
+
+  <img width="700" height="459" alt="Image" src="https://github.com/user-attachments/assets/0d7e6967-f38d-4f1b-a106-cffb7fbd6695" />
+
+---
+
+### ✅ Key Reasons for Migration
+  - Reduced Storage Costs: Loki indexes only labels (like app, service, pod), making it cheaper.
+  - Optimized for Logs: Elasticsearch is generic, but Loki is specialized for log aggregation.
+  - Seamless Grafana Integration: Rich dashboards and alerting with Grafana natively.
+  - Lightweight & Scalable: Easier to scale horizontally without high infra costs.
+  - Faster Troubleshooting: LogQL + Grafana dashboards simplify log search and correlation.
 
 ---
 
@@ -282,6 +299,3 @@ For any questions, suggestions, or collaboration ideas, you can reach out to:
 - **LinkedIn**: [linkedin.com/in/pranav-manapure](https://www.linkedin.com/in/pranav-manapure)
 
 ---
-
-
-  
