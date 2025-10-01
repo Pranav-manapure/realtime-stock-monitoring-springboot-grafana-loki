@@ -1,6 +1,7 @@
-# Real-Time Stock Quotes
+# Real-Time Stock Quotes with Loki & Grafana Logging
 
-A Spring Boot application that fetches and stores real-time stock quotes using the Alpha Vantage API. This project includes features like batch processing, duplicate entry prevention, and seamless integration with a MySQL database.
+A Spring Boot application that fetches and stores real-time stock quotes using the Alpha Vantage API.  
+This project includes features like batch processing, duplicate entry prevention, MySQL storage, and now **centralized logging with Loki, Promtail, and Grafana** for monitoring and visualization.  
 
 ---
 
@@ -12,45 +13,44 @@ A Spring Boot application that fetches and stores real-time stock quotes using t
 - API integration with Alpha Vantage for stock data.
 - MySQL database integration for persistent storage.
 - RESTful API endpoints for single and batch stock quote retrieval.
+- **Centralized Logging** with Loki + Promtail, visualized in Grafana dashboards.
 
 ---
 
 ## Technologies Used
 
-- **Backend**: Spring Boot 3.x
-- **Database**: MySQL
-- **Security**: Spring Security
-- **External API**: Alpha Vantage
-- **Tools**: Maven, RestTemplate, JPA, Hibernate
+- **Backend**: Spring Boot 3.x  
+- **Database**: MySQL  
+- **Security**: Spring Security  
+- **External API**: Alpha Vantage  
+- **Tools**: Maven, RestTemplate, JPA, Hibernate  
+- **Monitoring & Logging**: Loki, Promtail, Grafana, Docker Compose  
 
 ---
 
 ## Prerequisites
 
-- **JDK** 17 or higher
-- **Maven** 3.8 or higher
-- **MySQL** 8.x
-- An **API Key** from [Alpha Vantage](https://www.alphavantage.co/).
+- **JDK** 17 or higher  
+- **Maven** 3.8 or higher  
+- **MySQL** 8.x  
+- **Docker & Docker Compose** installed  
+- An **API Key** from [Alpha Vantage](https://www.alphavantage.co/).  
 
 ---
 
 ## API Endpoints
 
 ### 1. Get Quote by Symbol
-Fetches a single stock quote for a specified symbol.
-
-- **Endpoint**: `GET /api/stock-quotes/quote/{symbol}`
+- **Endpoint**: `GET /api/stock-quotes/quote/{symbol}`  
 - **Example**: 
   ```bash
   curl -X GET "http://localhost:8080/api/stock-quotes/quote/RELIANCE.BSE"
 
 ### 2. Get Batch Quotes by Symbols
-Fetches stock quotes for multiple symbols.
-
-- **Endpoin**t: GET /api/stock-quotes/batch-quotes?symbols=symbol1,symbol2
-- **Example**:
+- **Endpoint**: `GET /api/stock-quotes/batch-quotes?symbols=symbol1,symbol2`  
+- **Example**: 
   ```bash
-    curl -X GET "http://localhost:8080/api/stock-quotes/batch-quotes?symbols=RELIANCE.BSE,TCS.BSE"
+  curl -X GET "http://localhost:8080/api/stock-quotes/batch-quotes?symbols=RELIANCE.BSE,TCS.BSE"
 
 ---
 
@@ -60,22 +60,20 @@ real-time-stock-quotes/
 ├── src/
 │   ├── main/
 │   │   ├── java/
-│   │   │   ├── com/
-│   │   │   │   ├── example/
-│   │   │   │   │   ├── stockquotes/
-│   │   │   │   │   │   ├── controller/
-│   │   │   │   │   │   │   ├── StockQuoteController.java
-│   │   │   │   │   │   ├── model/
-│   │   │   │   │   │   │   ├── StockQuote.java
-│   │   │   │   │   │   ├── repository/
-│   │   │   │   │   │   │   ├── StockQuoteJpaRepository.java
-│   │   │   │   │   │   │   ├── StockQuoteRepository.java
-│   │   │   │   │   │   ├── service/
-│   │   │   │   │   │   │   ├── StockQuoteService.java
-│   │   │   │   │   │   ├── RealTimeStockQuotesApplication.java
-│   │   ├── resources/
-│   │   │   ├── application.properties
-├── .gitignore
+│   │   │   ├── com/realtime/stock/quotes/realTimeStockQuotes/
+│   │   │   │   ├── controller/StockQuoteController.java
+│   │   │   │   ├── model/StockQuote.java
+│   │   │   │   ├── repository/StockQuoteJpaRepository.java
+│   │   │   │   ├── repository/StockQuoteRepository.java
+│   │   │   │   ├── service/StockQuoteService.java
+│   │   │   │   ├── RealTimeStockQuotesApplication.java
+│   │   ├── resources/application.properties
+│   │   ├── resources/logback-spring.xml
+├── logs/
+│   ├── app.log
+├── docker-compose.yml
+├── loki-config.yaml
+├── promtail-config.yaml
 ├── pom.xml
 ├── README.md
 
@@ -84,28 +82,124 @@ real-time-stock-quotes/
 ---
 
 ## How to Run the Application
-### 1. Clone the repository:
+### If you have any issues while settting up the project. 
+#### Refer this repository to setup Real-Time Stock Quotes that *does not use Loki and Grafana*. 
   ```bash
-    git clone https://github.com/yourusername/real-time-stock-quotes.git
+    https://github.com/Pranav-manapure/real-time-stock-quotes
   ```
-### 2. Navigate to the project directory:
+
+---
+
+## Logging & Monitoring Setup (Loki + Promtail + Grafana)
+### Step 1: Update Docker Compose:
+  The docker-compose.yml is already configured with services:
+  - **Loki** → Collects logs (3100)
+  - **Promtail** → Pushes Spring Boot logs to Loki
+  - **Grafana** → Visualizes logs (3000)
+
+### 2. Step 2: Configure Promtail
+  In promtail-config.yaml, ensure logs path matches:
   ```bash
-    cd real-time-stock-quotes
+    server:
+      http_listen_port: 9080
+      grpc_listen_port: 0
+    
+    positions:
+      filename: /tmp/positions.yaml
+    
+    clients:
+      - url: http://loki:3100/loki/api/v1/push
+    
+    scrape_configs:
+      - job_name: real-time-stock-quotes
+        static_configs:
+          - targets:
+              - localhost
+            labels:
+              job: stock-app
+              __path__: /var/log/real-time-stock-quotes/*.log
+
   ```
-### 3. Configure application.properties:
+### Step 3: Generate Logs in Spring Boot
+  In your service/controller classes, add log statements:
   ```bash
-    spring.datasource.url=jdbc:mysql://localhost:3306/stock_quotes_db
-    spring.datasource.username=<your-username>
-    spring.datasource.password=<your-password>
-    alphavantage.api.key=<your-api-key>
+      import org.slf4j.Logger;
+      import org.slf4j.LoggerFactory;
+      
+      private static final Logger logger = LoggerFactory.getLogger(StockQuoteService.class);
+      
+      logger.info("Fetching stock quote for symbol: {}", symbol);
+      logger.warn("Duplicate entry detected for symbol: {} at timestamp {}", symbol, latestDate);
+      logger.error("Error fetching stock data: {}", e.getMessage());
   ```
-### 4. Build the project using Maven:
+  Logs will be written into logs/app.log and picked up by Promtail.
+
+### Step 4: Access Grafana
+  - Open: http://localhost:3000
+  - Default credentials:
+    - **User**: admin
+    - **Pass**: admin
+  
+  Add a Loki datasource (URL: http://loki:3100) and start querying logs.
+  Example LogQL query:
   ```bash
-    mvn clean install
+    {app="realTimeStockQuotes", symbol="RELIANCE.BSE"}
   ```
-### 5. Run the application:
+
+  #### NOTE: If cointainers are not creates, check the status and fix it.
   ```bash
-    mvn spring-boot:run
+    docker-compose up -d
+  ```
+  <img width="996" height="135" alt="Image" src="https://github.com/user-attachments/assets/7d66b4e5-3691-4e3b-b4de-a4fb21385dda" />
+
+  Also check all the 3 containers are created or not.
+  
+  ```bash
+    docker ps
+  ```
+  <img width="1233" height="100" alt="Image" src="https://github.com/user-attachments/assets/920cbe77-6632-48c1-a15c-1a2035bdd642" />
+
+  #### NOTE: If cointainers are not creates, check the status and fix it.
+  ```bash
+    docker logs loki
+    docker logs promtail
+  ```
+  One of the common issue Will arise in **loki**, if you got this message::
+  ```bash
+    All-Series:~/Documents/Springboot/new/real-time-stock-quotes-main$ docker logs loki
+    mkdir /loki/chunks: permission denied
+    error initialising module: compactor
+  ```
+  **This is a classic Loki startup error 🚨**
+  The key part is:
+  mkdir /loki/chunks: permission denied
+  error initialising module: compactor
+  
+  
+  **🔎 Why it happens**
+  
+  Your Loki container is trying to write its data under /loki/chunks (inside the container).
+  But in your docker-compose.yml, you mounted a host folder (./loki-data:/loki) or similar.
+  The folder exists on your host, but permissions are wrong → Loki’s container user cannot write inside.
+          
+  **✅ How to fix**
+  ```bash
+      On your host machine:
+      # Go to your project folder
+      cd ~/Documents/Springboot/new/real-time-stock-quotes-main
+      
+      # Create the data directory if not exists
+      mkdir -p loki-data
+      
+      # Fix permissions (make it writable for container user)
+      sudo chown -R 10001:10001 loki-data
+  
+      # Once done with this
+      docker compose down
+      docker-compose up -d
+      docker ps
+  
+      #Now check
   ```
 
 ---
@@ -130,9 +224,9 @@ real-time-stock-quotes/
 
 ## Screenshots
 
-- Screenshort 1:
+- Screenshort 1: Logs collected by Loki and viewed in Grafana dashboards.
 
-  ![image](https://github.com/user-attachments/assets/550c29a7-9f5a-4f5c-bce3-4c73897adcce)
+  <img width="1558" height="595" alt="Image" src="https://github.com/user-attachments/assets/0e8478a7-af02-41b7-87a6-3c26b9dd0690" />
 
 - Screenshort 2: Database Structure
 
@@ -154,21 +248,25 @@ real-time-stock-quotes/
 
   ![image](https://github.com/user-attachments/assets/10f9aad6-f53e-46d9-a054-60f2a83a12c8)
 
+- Screenshort 5: http://localhost:3100/metrics
 
+  <img width="900" height="460" alt="Image" src="https://github.com/user-attachments/assets/50c9c9c7-2eaa-43fa-bf21-3a9ef85556a7" />
+
+- Screenshort 6: http://localhost:3100/loki/api/v1/labels
+
+  <img width="470" height="257" alt="Image" src="https://github.com/user-attachments/assets/d1311fe3-fa62-4fba-8861-48972380c38c" />
 ---
 
 ## Future Enhancements
   - Implement caching for frequently accessed quotes.
   - Add support for more data providers.
-  - Enhance security by implementing role-based access control (RBAC).
-  - Containerize the application using Docker.
-
+  - Enhance security with RBAC.
+  - Improve log visualizations with Grafana dashboards.
 
 ---
 
 ## License
   This project is licensed under the MIT License. See the LICENSE file for details.
-
 
 ---
 
