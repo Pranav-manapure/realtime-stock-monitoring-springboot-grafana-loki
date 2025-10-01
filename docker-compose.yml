@@ -1,0 +1,37 @@
+version: '3.8'
+services:
+  loki:
+    image: grafana/loki:2.8.2
+    container_name: loki
+    ports:
+      - "3100:3100"               # Expose Loki on port 3100 (HTTP API for logs)
+    command: -config.file=/etc/loki/loki-config.yaml
+    volumes:
+      - ./loki-config.yaml:/etc/loki/loki-config.yaml   # Mount custom Loki config
+      - ./loki-data:/loki                              # Persist Loki data (chunks/index)
+
+  grafana:
+    image: grafana/grafana:9.5.0
+    container_name: grafana
+    depends_on:
+      - loki
+    ports:
+      - "3000:3000"              # Expose Grafana UI on port 3000
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-storage:/var/lib/grafana               # Persist Grafana dashboards/data
+      - ./grafana/provisioning:/etc/grafana/provisioning  # Auto-provision datasources/dashboards
+
+  promtail:
+    image: grafana/promtail:2.8.2
+    container_name: promtail
+    volumes:
+      - ./promtail-config.yaml:/etc/promtail/promtail-config.yaml  # Mount Promtail config
+      - ./real-time-stock-quotes-main/logs:/var/log/real-time-stock-quotes  # Watch app logs dir
+    command: -config.file=/etc/promtail/promtail-config.yaml
+    depends_on:
+      - loki
+
+volumes:
+  grafana-storage:   # Named volume to persist Grafana data

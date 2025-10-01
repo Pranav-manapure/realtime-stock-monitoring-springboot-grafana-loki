@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Directory where logs will be stored (Promtail will watch this path) -->
+    <property name="LOG_PATH" value="real-time-stock-quotes-main/logs" />
+
+    <!-- Console appender: logs go to console in JSON format -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- Adds fixed fields (app/env) to every log event -->
+            <customFields>{"app":"realTimeStockQuotes","env":"dev"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- File appender: logs written to files under LOG_PATH -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <!-- Active log file -->
+        <file>${LOG_PATH}/app.log</file>
+        <!-- Rotate log daily, new file per date -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/app.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <!-- <maxHistory>14</maxHistory> keep logs for 14 days if enabled -->
+        </rollingPolicy>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <customFields>{"app":"realTimeStockQuotes","env":"dev"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- Default logging level (INFO) applies to all packages -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+    <!-- More verbose logging (DEBUG) for project package -->
+    <logger name="com.realtime.stock.quotes" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </logger>
+
+</configuration>
